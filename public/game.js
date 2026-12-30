@@ -65,7 +65,7 @@ class World{
   this.sun=new THREE.DirectionalLight('#ffe1ae',3.0);this.sun.position.set(-6,12,8);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);this.scene.add(this.sun);
   const floor=this.addMesh(new THREE.CircleGeometry(10,80),this.mat('#433b3a'),0,-.12,0);floor.rotation.x=-Math.PI/2;
   const ring=this.addMesh(new THREE.TorusGeometry(5.5,.055,8,100),this.mat('#a96e4a'),0,.02,0);ring.rotation.x=Math.PI/2;
-  const stones=this.mat('#48444b'),wood=this.mat('#62432f'),bark=this.mat('#342b31'),leaf=this.mat('#182b2b'),roof=this.mat('#302b3b'),wall=this.mat('#55433d');
+  const stones=this.mat('#48444b'),wood=this.mat('#62432f'),bark=this.mat('#342b31'),dark=this.mat('#17151d'),leaf=this.mat('#182b2b'),roof=this.mat('#302b3b'),wall=this.mat('#55433d');
   for(let i=0;i<16;i++){const a=i/16*Math.PI*2,x=Math.cos(a)*8.5,z=Math.sin(a)*8.5;const trunk=this.addMesh(new THREE.CylinderGeometry(.12,.2,2.1,7),bark,x,1,z);const crown=this.addMesh(new THREE.ConeGeometry(1.1,3,7),leaf,x,3.1,z);crown.rotation.y=a;}
   for(let i=0;i<5;i++){const x=-8+i*3.6,z=-7-(i%2)*1.8;this.addMesh(new THREE.BoxGeometry(2.1,1.6,1.8),wall,x,.8,z);const r=this.addMesh(new THREE.ConeGeometry(1.7,1.5,4),roof,x,2.3,z);r.rotation.y=Math.PI/4;this.addMesh(new THREE.BoxGeometry(.35,.7,.05),this.mat('#ef9d45'),x,.75,z+.93);}
   this.fire=new THREE.Group();this.root.add(this.fire);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;this.addMesh(new THREE.DodecahedronGeometry(.35,0),stones,Math.cos(a)*.82,.1,Math.sin(a)*.82,this.fire);}
