@@ -76,7 +76,7 @@ class World{
   this.embers=[];for(let i=0;i<35;i++){const e=this.addMesh(new THREE.SphereGeometry(.035,5,5),new THREE.MeshBasicMaterial({color:'#ffb34f'}),0,Math.random()*2,0,this.fire);e.userData={a:Math.random()*6.28,r:Math.random()*.7,spd:.4+Math.random()*.8};this.embers.push(e);}
  }
  makePerson(p,index,total){
-  const g=new THREE.Group(),c=character(p.character),base=this.mat(c[3]),skin=this.mat('#c98f72'),dark=this.mat('#26232b'),accent=this.mat('#b98a55');
+  const g=new THREE.Group(),c=character(p.character),base=this.mat(c[3]),skin=this.mat('#c98f72'),dark=this.mat('#26232b'),accent=this.mat('#b98a55'),wood=this.mat('#62432f');
   this.addMesh(new THREE.CapsuleGeometry(.42,.72,5,9),base,0,1.35,0,g);
   this.addMesh(new THREE.SphereGeometry(.39,16,12),skin,0,2.25,0,g);
   this.addMesh(new THREE.CylinderGeometry(.09,.12,.8,8),base,-.53,1.42,0,g).rotation.z=-.13;
