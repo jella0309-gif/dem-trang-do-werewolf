@@ -110,13 +110,30 @@ function finishDay(r) {
 }
 function startGame(r) {
   if(r.players.length<4 || r.phase!=='lobby') return;
-  const roles=assignRoles(r.players.length);
+  const roles=r.testMode&&r.customRoles?r.customRoles:assignRoles(r.players.length);
   r.players.forEach((p,i)=>{Object.assign(p,{role:roles[i],alive:true,usedSave:false,usedPoison:false,lastGuard:null});privateRole(p);});
   r.round=1; r.winner=null; r.night={wolfVotes:{},guard:null,save:false,poison:null};
   startDay(r,true);
 }
 
 io.on('connection', socket => {
+  socket.on('createTest', data => {
+    const total=Math.min(12,Math.max(6,Number(data?.total)||8));
+    const requested=['wolf','seer','witch','guard','villager'].includes(data?.role)?data.role:'wolf';
+    const roles=Array(total).fill('villager');
+    const wolfCount=total>=10?3:2;
+    for(let i=0;i<wolfCount;i++)roles[i]='wolf';
+    let cursor=wolfCount;
+    roles[cursor++]='seer';roles[cursor++]='witch';roles[cursor++]='guard';
+    // Keep the selected role on the human tester; shuffle the remaining roles among bots.
+    if(requested==='wolf')roles[0]='wolf';
+    else {const idx=roles.indexOf(requested);if(idx<0)roles[cursor++]=requested;[roles[0],roles[idx]]=[roles[idx],roles[0]];}
+    const code=makeCode(),host=socket.id;
+    const players=[{id:host,name:safeName(data?.name||'Người kiểm thử'),character:String(data?.character||'wanderer'),bot:false,alive:true}];
+    for(let i=1;i<total;i++)players.push({id:'bot-'+makeCode(),name:botNames[(i-1)%botNames.length],character:['owl','masked','raven','traveler','shadow','hunter','ember','mist','redmoon','pilgrim','ghost'][i%11],bot:true,alive:true});
+    const r={code,host,players,phase:'lobby',round:0,phaseEndsAt:null,winner:null,log:['PHÒNG KIỂM THỬ: vai trò được sắp xếp trước.','Có '+total+' người chơi, gồm '+wolfCount+' Ma Sói.'],votes:{},night:{},testMode:true,customRoles:roles};
+    rooms.set(code,r);socket.join(code);socket.emit('you',{id:host,code});startGame(r);
+  });
   socket.on('create', data => {
     const code=makeCode();
     const r={code,host:socket.id,players:[{id:socket.id,name:safeName(data?.name),character:String(data?.character||'wanderer'),bot:false,alive:true}],phase:'lobby',round:0,phaseEndsAt:null,winner:null,log:['Chào mừng đến Đêm Trăng Đỏ.'],votes:{},night:{}};
