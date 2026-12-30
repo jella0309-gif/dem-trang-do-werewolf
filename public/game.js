@@ -74,6 +74,25 @@ class World{
   this.fireLight=new THREE.PointLight('#ff7a28',0,10,2);this.fireLight.position.set(0,1.3,0);this.fire.add(this.fireLight);
   this.moon=this.addMesh(new THREE.SphereGeometry(1.1,24,24),new THREE.MeshBasicMaterial({color:'#b84c48'}),-7,9,-9);this.moon.material.transparent=true;
   this.embers=[];for(let i=0;i<35;i++){const e=this.addMesh(new THREE.SphereGeometry(.035,5,5),new THREE.MeshBasicMaterial({color:'#ffb34f'}),0,Math.random()*2,0,this.fire);e.userData={a:Math.random()*6.28,r:Math.random()*.7,spd:.4+Math.random()*.8};this.embers.push(e);}
+  // Gothic landmarks, lanterns, cobblestones and moon atmosphere
+  const stoneMat=this.mat('#62565a'),warm=new THREE.MeshStandardMaterial({color:'#ffb45d',emissive:'#ff7a24',emissiveIntensity:1.8});
+  for(let i=0;i<42;i++){const a=i*.73,r=2.2+(i%7)*.72,x=Math.cos(a)*r,z=Math.sin(a)*r;const s=this.addMesh(new THREE.BoxGeometry(.38+(i%3)*.12,.07,.28+(i%2)*.1),stoneMat,x,-.035,z);s.rotation.y=a*.4;}
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=Math.cos(a)*7.1,z=Math.sin(a)*7.1;const post=this.addMesh(new THREE.CylinderGeometry(.07,.1,2.25,8),wood,x,1.05,z);this.addMesh(new THREE.BoxGeometry(.55,.48,.48),dark,x,2.12,z);this.addMesh(new THREE.BoxGeometry(.35,.28,.3),warm,x,2.12,z);const glow=new THREE.PointLight('#ffad58',1.3,5,2);glow.position.set(x,2.15,z);this.root.add(glow);}
+  // A distant chapel gives the village a strong skyline
+  const chapel=this.addMesh(new THREE.BoxGeometry(2.4,3.6,2.1),wall,0,1.8,-10);
+  const chapelRoof=this.addMesh(new THREE.ConeGeometry(1.9,2.5,4),roof,0,4.65,-10);chapelRoof.rotation.y=Math.PI/4;
+  this.addMesh(new THREE.BoxGeometry(.42,1.2,.08),warm,0,1.5,-8.9);
+  const steeple=this.addMesh(new THREE.CylinderGeometry(.12,.2,1.7,8),stones,0,5.4,-10);
+  const steepleRoof=this.addMesh(new THREE.ConeGeometry(.42,.9,8),roof,0,6.65,-10);
+  // A stone well and a few broken grave markers at the forest edge
+  const well=new THREE.Group();well.position.set(-6.1,0,2.5);this.root.add(well);
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;this.addMesh(new THREE.BoxGeometry(.42,.62,.35),stones,Math.cos(a)*.62,.32,Math.sin(a)*.62,well);}
+  this.addMesh(new THREE.CylinderGeometry(.12,.12,.16,16),dark,0,.62,0,well);
+  for(let i=0;i<5;i++){const x=5.8+i*.45,z=-3.6+(i%2)*.55;const cross=this.addMesh(new THREE.BoxGeometry(.12,.85,.12),wood,x,.43,z);this.addMesh(new THREE.BoxGeometry(.48,.12,.12),wood,x,.72,z);}
+  // Soft red moon halo and distant stars
+  const halo=new THREE.Mesh(new THREE.SphereGeometry(1.75,24,24),new THREE.MeshBasicMaterial({color:'#b83c4c',transparent:true,opacity:.12}));halo.position.copy(this.moon.position);this.scene.add(halo);
+  this.stars=[];for(let i=0;i<90;i++){const star=this.addMesh(new THREE.SphereGeometry(.025,5,5),new THREE.MeshBasicMaterial({color:'#ffe2b0'}),(Math.random()-.5)*24,5+Math.random()*10,(Math.random()-.5)*24);this.stars.push(star);}
+
  }
  makePerson(p,index,total){
   const g=new THREE.Group(),c=character(p.character),coat=this.mat(c[3]),skin=this.mat('#d79c7d'),dark=this.mat('#211d27'),leather=this.mat('#493027'),gold=this.mat('#d2a45f'),eye=this.mat('#17131a',.35),white=this.mat('#fff0d8',.3);
