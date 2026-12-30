@@ -71,7 +71,7 @@ class World{
   this.fire=new THREE.Group();this.root.add(this.fire);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;this.addMesh(new THREE.DodecahedronGeometry(.35,0),stones,Math.cos(a)*.82,.1,Math.sin(a)*.82,this.fire);}
   for(let i=0;i<4;i++){const log=this.addMesh(new THREE.CylinderGeometry(.13,.13,1.4,7),wood,0,.35,0,this.fire);log.rotation.z=Math.PI/2;log.rotation.y=i*Math.PI/2;}
   this.flames=[];for(let i=0;i<5;i++){const f=this.addMesh(new THREE.ConeGeometry(.24-i*.025,1.1+i*.08,7),new THREE.MeshStandardMaterial({color:i%2?'#ff9a25':'#ffd05b',emissive:'#e85b0b',emissiveIntensity:2,roughness:.6}),Math.sin(i*2)*.22,.85,Math.cos(i*2)*.22,this.fire);this.flames.push(f);}
-  this.fireLight=new THREE.PointLight('#ff7a28',3,10,2);this.fireLight.position.set(0,1.3,0);this.fire.add(this.fireLight);
+  this.fireLight=new THREE.PointLight('#ff7a28',0,10,2);this.fireLight.position.set(0,1.3,0);this.fire.add(this.fireLight);
   this.moon=this.addMesh(new THREE.SphereGeometry(1.1,24,24),new THREE.MeshBasicMaterial({color:'#b84c48'}),-7,9,-9);this.moon.material.transparent=true;
   this.embers=[];for(let i=0;i<35;i++){const e=this.addMesh(new THREE.SphereGeometry(.035,5,5),new THREE.MeshBasicMaterial({color:'#ffb34f'}),0,Math.random()*2,0,this.fire);e.userData={a:Math.random()*6.28,r:Math.random()*.7,spd:.4+Math.random()*.8};this.embers.push(e);}
  }
@@ -101,4 +101,4 @@ class World{
  resize(){const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}
  animate(){requestAnimationFrame(()=>this.animate());const t=this.clock.getElapsedTime();this.flames.forEach((f,i)=>{f.scale.y=.8+Math.sin(t*5+i*2)*.22;f.rotation.y=t*.4+i;f.visible=this.fireLight.intensity>.15;});this.embers.forEach(e=>{const u=e.userData;e.position.set(Math.cos(u.a+t*u.spd)*u.r,.4+((t*u.spd+u.a)%2.8),Math.sin(u.a+t*u.spd)*u.r);e.visible=this.fireLight.intensity>.15;});if(this.targetLight!==undefined){this.sun.intensity=THREE.MathUtils.lerp(this.sun.intensity,this.targetLight,.018);this.fireLight.intensity=THREE.MathUtils.lerp(this.fireLight.intensity,this.targetFire,.04);this.scene.fog.color.lerp(this.targetFog,.012);this.scene.background.lerp(this.targetBg,.012);}this.renderer.render(this.scene,this.camera);}
 }
-const scene=new World();window.addEventListener('resize',()=>scene.resize());
+const scene=new World();scene.setPhase('day');window.addEventListener('resize',()=>scene.resize());
