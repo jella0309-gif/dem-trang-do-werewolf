@@ -95,37 +95,56 @@ for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=15+Math.sin(i*7)*1.5;const grave=
 // drifting mist particles
 const mistGeo=new THREE.BufferGeometry(),mist=[];for(let i=0;i<190;i++)mist.push((Math.random()-.5)*35,.15+Math.random()*1.5,(Math.random()-.5)*35);mistGeo.setAttribute('position',new THREE.Float32BufferAttribute(mist,3));const mistPoints=new THREE.Points(mistGeo,new THREE.PointsMaterial({color:0x9ba4bd,size:.16,transparent:true,opacity:.13,depthWrite:false}));scene.add(mistPoints);
 const avatars=new THREE.Group();scene.add(avatars);
-function avatar(color,index=0,isMe=false,label='Dân làng'){
- const g=new THREE.Group();
- const cloth=new THREE.MeshStandardMaterial({color,roughness:.88}),pants=new THREE.MeshStandardMaterial({color:0x292832,roughness:.95}),leather=new THREE.MeshStandardMaterial({color:0x493025,roughness:.82}),skin=new THREE.MeshStandardMaterial({color:0xc58e73,roughness:.9}),hair=new THREE.MeshStandardMaterial({color:[0x33231d,0x211b1a,0x514034,0x29232b][index%4],roughness:1}),metal=new THREE.MeshStandardMaterial({color:0x9b8055,metalness:.55,roughness:.4}),eye=new THREE.MeshStandardMaterial({color:0x211914});
+function avatar(color,index=0,isMe=false,label='Dân làng',gender='Nam',age=25){
+ const g=new THREE.Group(),female=gender==='Nữ',elder=age>=55,teen=age<=21;
+ const palette=[0x35566a,0x70433e,0x4b5d45,0x604d79,0x9a6039,0x35464e,0x725c3e,0x6c3c55,0x3f5a68,0x756348,0x4b4b58,0x6b473b];
+ const cloth=new THREE.MeshStandardMaterial({color:palette[index%palette.length],roughness:.83}),pants=new THREE.MeshStandardMaterial({color:index%3===0?0x252b3a:0x343039,roughness:.92}),leather=new THREE.MeshStandardMaterial({color:0x493025,roughness:.82}),skin=new THREE.MeshStandardMaterial({color:[0xe0ad8e,0xc58e73,0x9e6c54,0xf0c4a0][index%4],roughness:.9}),hair=new THREE.MeshStandardMaterial({color:elder?0xaaa7a0:[0x33231d,0x211b1a,0x514034,0x29232b,0x9b5d36,0x161b22][index%6],roughness:1}),metal=new THREE.MeshStandardMaterial({color:0xb08b56,metalness:.58,roughness:.34}),eye=new THREE.MeshStandardMaterial({color:0x211914}),accent=new THREE.MeshStandardMaterial({color:[0xb74b3c,0x447b86,0xd19a42,0x76558e][index%4],roughness:.7});
  function part(geo,mat,x,y,z,rx=0,ry=0,rz=0,parent=g){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
  function limb(parent,mat,a,b,r1,r2){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=new THREE.Vector3().subVectors(B,A);const m=part(new THREE.CylinderGeometry(r2,r1,v.length(),14),mat,0,0,0,0,0,0,parent);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return m}
- // Boots and two distinct trouser legs.
- for(const s of [-1,1]){part(new THREE.BoxGeometry(.25,.19,.42),leather,s*.17,.14,.1);limb(g,pants,[s*.17,.28,0],[s*.18,.86,0],.115,.15);part(new THREE.SphereGeometry(.13,14,10),pants,s*.18,.83,0)}
- // Human torso with shoulders, waist and layered medieval tunic.
- part(new THREE.CapsuleGeometry(.31,.53,8,16),cloth,0,1.28,0);part(new THREE.BoxGeometry(.48,.13,.34),leather,0,1.01,.02);part(new THREE.BoxGeometry(.12,.48,.035),metal,0,1.3,.29);
- // Neck and clearly exposed human face.
+ const hip=female?.30:.34,shoulder=female?.32:.36;
+ // Different body silhouettes, layered clothes and chunky village boots.
+ for(const s of [-1,1]){part(new THREE.BoxGeometry(.27,.2,.46),leather,s*.17,.14,.12);limb(g,pants,[s*.17,.28,0],[s*.18,.86,0],.12,.15);part(new THREE.SphereGeometry(.14,14,10),pants,s*.18,.83,0)}
+ part(new THREE.CapsuleGeometry(hip,.54,8,16),cloth,0,1.28,0);
+ if(female)part(new THREE.ConeGeometry(.43,.66,12),accent,0,1.02,-.015);
+ part(new THREE.BoxGeometry(.48,.13,.34),leather,0,1.01,.02);
+ part(new THREE.BoxGeometry(.12,.48,.035),metal,0,1.3,.29);
+ // Neck, expressive face, cheeks and nose.
  part(new THREE.CylinderGeometry(.105,.12,.2,16),skin,0,1.72,.015);
  part(new THREE.SphereGeometry(.235,28,22),skin,0,1.99,.045);
- // Hair swept over the crown, leaving the face visible.
+ for(const s of [-1,1]){part(new THREE.SphereGeometry(.052,12,10),new THREE.MeshStandardMaterial({color:0xc97970,transparent:true,opacity:.32}),s*.15,1.94,.22);part(new THREE.SphereGeometry(.023,10,8),eye,s*.085,2.015,.252);part(new THREE.BoxGeometry(.09,.025,.025),hair,s*.085,2.055,.245,0,0,s*-.1)}
+ part(new THREE.SphereGeometry(.035,10,8),skin,0,1.98,.275);
+ part(new THREE.TorusGeometry(.13,.035,8,20),leather,0,1.7,.025,Math.PI/2);
+ part(new THREE.BoxGeometry(.62,.085,.075),leather,0,1.04,.22);part(new THREE.BoxGeometry(.12,.13,.05),metal,0,1.04,.265);
+ // Hair silhouettes: bob, long hair, curls or receding grandpa hair.
  part(new THREE.SphereGeometry(.244,24,16,0,Math.PI*2,0,Math.PI*.48),hair,0,2.08,-.035);
- part(new THREE.BoxGeometry(.25,.09,.16),hair,0,2.13,.12,-.15,0,.08);
- for(const s of [-1,1]){part(new THREE.SphereGeometry(.035,10,8),skin,s*.23,1.99,.025);part(new THREE.SphereGeometry(.023,10,8),eye,s*.085,2.015,.252);part(new THREE.BoxGeometry(.09,.025,.025),hair,s*.085,2.055,.245,0,0,s*-.1)}
- part(new THREE.SphereGeometry(.035,10,8),skin,0,1.98,.275);part(new THREE.BoxGeometry(.075,.018,.018),leather,0,1.92,.264);
- // Tunic collar, belt and shoulder details.
- part(new THREE.TorusGeometry(.13,.035,8,20),leather,0,1.7,.025,Math.PI/2);part(new THREE.BoxGeometry(.62,.085,.075),leather,0,1.04,.22);part(new THREE.BoxGeometry(.12,.13,.05),metal,0,1.04,.265);
- // Articulated arms with sleeves, hands and cuffs.
- const arms=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.32,1.54,0);g.add(arm);arms.push(arm);limb(arm,cloth,[0,0,0],[s*.1,-.36,.035],.13,.105);part(new THREE.SphereGeometry(.105,14,10),cloth,s*.1,-.36,.035);limb(arm,leather,[s*.1,-.36,.035],[s*.14,-.68,.12],.09,.075);part(new THREE.TorusGeometry(.08,.022,8,14),metal,s*.14,-.63,.12,Math.PI/2);part(new THREE.SphereGeometry(.075,12,10),skin,s*.14,-.75,.12)}
- // Own-player marker: gold ground ring, rising beacon and floating nameplate.
+ if(female&&index%3!==0){part(new THREE.CapsuleGeometry(.105,.38,6,10),hair,-.23,1.91,-.005,0,0,-.08);part(new THREE.CapsuleGeometry(.105,.38,6,10),hair,.23,1.91,-.005,0,0,.08)}
+ else if(index%4===0){part(new THREE.SphereGeometry(.14,14,10),hair,-.18,2.16,-.03);part(new THREE.SphereGeometry(.14,14,10),hair,.18,2.16,-.03)}
+ else part(new THREE.BoxGeometry(.25,.09,.16),hair,0,2.13,.12,-.15,0,.08);
+ // Eyebrows, ears and a cheeky little smile.
+ for(const s of [-1,1]){part(new THREE.SphereGeometry(.035,10,8),skin,s*.23,1.99,.025);part(new THREE.BoxGeometry(.085,.025,.025),hair,s*.085,2.07,.245,0,0,s*-.12)}
+ part(new THREE.TorusGeometry(.055,.012,6,14,Math.PI),leather,0,1.91,.274,0,0,Math.PI);
+ // Signature accessories: round glasses, moustache, headset, cap, bow or witchy hood.
+ if(index%4===0||elder){for(const s of [-1,1])part(new THREE.TorusGeometry(.073,.012,8,20),metal,s*.085,2.015,.27,0,0,0);part(new THREE.BoxGeometry(.06,.012,.012),metal,0,2.015,.27)}
+ if(!female&&(index%3===1||elder)){part(new THREE.SphereGeometry(.075,12,8),hair,-.07,1.89,.25,.1,0,.2);part(new THREE.SphereGeometry(.075,12,8),hair,.07,1.89,.25,.1,0,-.2)}
+ if(index%5===1){part(new THREE.TorusGeometry(.27,.045,8,24),accent,0,2.19,-.02);part(new THREE.ConeGeometry(.3,.48,12),accent,0,2.47,-.02)}
+ if(index%5===2){for(const s of [-1,1]){part(new THREE.TorusGeometry(.13,.035,8,20),accent,s*.34,1.98,0,0,0,0);part(new THREE.SphereGeometry(.1,12,10),accent,s*.34,1.98,0)}}
+ if(index%5===3){part(new THREE.BoxGeometry(.42,.08,.13),accent,0,2.25,-.03);part(new THREE.ConeGeometry(.16,.23,8),accent,0,2.38,-.03)}
+ if(elder){part(new THREE.CapsuleGeometry(.09,.2,5,8),hair,0,1.82,.23,Math.PI/2);part(new THREE.TorusGeometry(.28,.025,8,24),accent,0,2.2,-.02)}
+ // Scarf and badge, each character gets a small visual signature.
+ part(new THREE.TorusGeometry(.19,.045,8,24),accent,0,1.68,.015,Math.PI/2);
+ part(new THREE.SphereGeometry(.075,12,10),metal,.27,1.34,.17);
+ // Articulated arms, cuffs and hands.
+ const arms=[];for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*shoulder,1.54,0);g.add(arm);arms.push(arm);limb(arm,cloth,[0,0,0],[s*.1,-.36,.035],.13,.105);part(new THREE.SphereGeometry(.105,14,10),cloth,s*.1,-.36,.035);limb(arm,leather,[s*.1,-.36,.035],[s*.14,-.68,.12],.09,.075);part(new THREE.TorusGeometry(.08,.022,8,14),metal,s*.14,-.63,.12,Math.PI/2);part(new THREE.SphereGeometry(.075,12,10),skin,s*.14,-.75,.12)}
+ // Ground ring, own-player beacon and a two-line floating identity plaque.
  const marker=new THREE.Group();g.add(marker);
  const halo=part(new THREE.TorusGeometry(.62,.045,10,40),new THREE.MeshBasicMaterial({color:0xffd36b}),0,.035,0,Math.PI/2,0,0,marker);halo.visible=isMe;
  const beacon=part(new THREE.ConeGeometry(.13,.28,12),new THREE.MeshBasicMaterial({color:0xffd36b}),0,2.62,0,Math.PI,0,0,marker);beacon.visible=isMe;
- const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=192;const ctx=canvas.getContext('2d');ctx.font='700 104px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=22;ctx.strokeStyle='rgba(0,0,0,1)';ctx.strokeText(String(label).slice(0,22),512,96);ctx.fillStyle='#ffffff';ctx.fillText(String(label).slice(0,22),512,96);
- const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;const tag=part(new THREE.PlaneGeometry(2.35,.44),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),0,3.05,0,0,0,0,marker);tag.userData.billboard=true;tag.visible=showNames;
- g.userData.marker=marker;g.userData.arms=arms;g.userData.phase=index*1.7;return g
+ const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=240;const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(13,10,13,.78)';ctx.strokeStyle='#c59a5c';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(12,12,1176,216,30);ctx.fill();ctx.stroke();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 76px Georgia';ctx.fillStyle='#fff0d6';ctx.shadowColor='#000';ctx.shadowBlur=12;ctx.fillText(String(label).slice(0,26),600,92);ctx.font='bold 42px Arial';ctx.fillStyle='#e4bd7d';ctx.fillText((gender==='Nữ'?'♀':'♂')+'  '+age+' TUỔI'+(age>=60?' · CỤ TỔ WIFI':age<22?' · TRẺ TRÂU':' · CƯ DÂN'),600,170);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;const tag=part(new THREE.PlaneGeometry(2.6,.52),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),0,3.12,0,0,0,0,marker);tag.userData.billboard=true;tag.visible=showNames;
+ g.userData.marker=marker;g.userData.arms=arms;g.userData.phase=index*1.7;g.userData.age=age;return g
 }
 let orbit=0,tilt=.3,zoom=12,drag=false,lx=0,ly=0;$('world').addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;$('world').setPointerCapture(e.pointerId)});$('world').addEventListener('pointermove',e=>{if(!drag)return;orbit-=(e.clientX-lx)*.005;tilt=Math.max(-.02,Math.min(.7,tilt+(e.clientY-ly)*.0025));lx=e.clientX;ly=e.clientY});$('world').addEventListener('pointerup',()=>drag=false);$('world').addEventListener('wheel',e=>zoom=Math.max(7,Math.min(20,zoom+e.deltaY*.008)),{passive:true});
-function drawAvatars(){while(avatars.children.length)avatars.remove(avatars.children[0]);if(!room)return;room.players.forEach((p,i)=>{const own=p.id===me;const a=avatar(own?0x9b493d:[0x344b58,0x67513d,0x4a4d62,0x6b3c3e,0x3d5949][i%5],i,own,p.name||'Dân làng');const ang=i/Math.max(1,room.players.length)*Math.PI*2;a.position.set(Math.cos(ang)*4.25,0,Math.sin(ang)*4.25);a.rotation.y=-ang-Math.PI/2;if(!p.alive){a.rotation.z=.9;a.position.y=-.15;a.scale.set(.85,.6,.85)}avatars.add(a)})}
+function drawAvatars(){while(avatars.children.length)avatars.remove(avatars.children[0]);if(!room)return;room.players.forEach((p,i)=>{const own=p.id===me;const a=avatar(own?0x9b493d:[0x344b58,0x67513d,0x4a4d62,0x6b3c3e,0x3d5949][i%5],i,own,p.name||'Dân làng',p.gender||'Nam',p.age||25);const ang=i/Math.max(1,room.players.length)*Math.PI*2;a.position.set(Math.cos(ang)*4.25,0,Math.sin(ang)*4.25);a.rotation.y=-ang-Math.PI/2;if(!p.alive){a.rotation.z=.9;a.position.y=-.15;a.scale.set(.85,.6,.85)}avatars.add(a)})}
 // Day/night ambience follows the authoritative game phase and eases between looks.
 const nightBg=new THREE.Color(0x070912),dayBg=new THREE.Color(0x91a9bd),nightFog=new THREE.Color(0x111321),dayFog=new THREE.Color(0x9aabb7);
 let worldMix=0,worldTarget=0;
