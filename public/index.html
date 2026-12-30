@@ -108,7 +108,7 @@ window.__gameSocket = io();
  s.on('connect',()=>{const c=el('connection');if(c)c.textContent='● ĐÃ KẾT NỐI'});
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="this.onerror=null;document.write('<script src=\'https://unpkg.com/three@0.160.0/build/three.min.js\'><\\/script>')"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" onerror="this.onerror=null;document.write('<script src=\'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js\'><\/script>')"></script>
 <script>
 function updateDayCountdown(){const hud=$('dayCountdown');if(!hud)return;if(!room||room.phase!=='day'||!room.intro||!room.introEndsAt){hud.classList.remove('show');return}const left=Math.max(0,(room.introEndsAt-Date.now())/1000),seconds=Math.ceil(left);$('countdownNumber').textContent=String(seconds).padStart(2,'0');$('countdownCaption').textContent=seconds<=5?'Chuẩn bị… màn đêm sắp buông!':'Màn đêm sẽ buông xuống sau '+seconds+' giây';$('countdownDial').style.setProperty('--progress',(left/30*100)+'%');$('countdownDial').classList.toggle('urgent',seconds<=5);hud.classList.add('show')}
 setInterval(updateDayCountdown,100);
