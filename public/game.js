@@ -8,7 +8,7 @@ const roster=[
  ['pilgrim','Lữ Đoàn','🧙','#74608b'],['witch','Bà Đồng','🧹','#68516f'],['knight','Hiệp Sĩ','🛡️','#66748d'],['chef','Đầu Bếp','🍲','#b69b80'],['artist','Họa Sĩ','🎨','#b47754'],
  ['punk','Tóc Xù','⚡','#8d5c4f'],['grandma','Bà Ngoại','🧶','#92745f'],['gentleman','Quý Ông','🎩','#4c536c'],['fox','Cáo Nhỏ','🦊','#b86e42'],['ghost','Ma Làng','👻','#a5a3a0']
 ];
-let selected=localStorage.getItem('dt-character')||'wanderer', room=null, myId=null, myRole=null, showNames=true, selectedTarget=null, toastTimer, noticeTimer, lastPhase='', lastRound=0;
+let selected=localStorage.getItem('dt-character')||'wanderer', room=null, myId=null, myRole=null, showNames=true, selectedTarget=null, toastTimer, noticeTimer, lastPhase='', lastRound=0, characterTestActive=false;
 const roleNames={wolf:'Ma Sói',seer:'Tiên tri',witch:'Phù thủy',guard:'Bảo vệ',villager:'Dân làng'};
 const character=id=>roster.find(x=>x[0]===id)||roster[0];
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600)}
@@ -57,7 +57,7 @@ function updateCountdown(){if(!room?.phaseEndsAt){$('countdown').classList.add('
 const urlRoom=new URLSearchParams(location.search).get('room');if(urlRoom)$('roomCode').value=urlRoom;
 
 class World{
- constructor(){this.canvas=$('world');this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:false});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#111523');this.scene.fog=new THREE.FogExp2('#111523',.025);this.camera=new THREE.PerspectiveCamera(43,1,.1,100);this.camera.position.set(0,9,16);this.camera.lookAt(0,1,0);this.root=new THREE.Group();this.scene.add(this.root);this.people=new Map();this.nameVisible=true;this.phase='day';this.clock=new THREE.Clock();this.build();this.bind();this.resize();this.animate();}
+ constructor(){this.showcase=false;this.canvas=$('world');this.renderer=new THREE.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:false});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#111523');this.scene.fog=new THREE.FogExp2('#111523',.025);this.camera=new THREE.PerspectiveCamera(43,1,.1,100);this.camera.position.set(0,9,16);this.camera.lookAt(0,1,0);this.root=new THREE.Group();this.scene.add(this.root);this.people=new Map();this.nameVisible=true;this.phase='day';this.clock=new THREE.Clock();this.build();this.bind();this.resize();this.animate();}
  mat(color,rough=.88){return new THREE.MeshStandardMaterial({color,roughness:rough});}
  addMesh(g,m,x,y,z,parent=this.root){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
  build(){
@@ -129,13 +129,13 @@ class World{
   sphere(.075,0,1.12,.44,gold,.8,.8,.45);
   if(c[0]==='hunter'||c[0]==='traveler'){limb([.5,1.1,-.1],[.78,1.9,-.12],.045,.045,leather);this.addMesh(new THREE.TorusGeometry(.23,.035,7,16),gold,.78,1.93,-.12,g);}
   if(c[0]==='witch'||c[0]==='pilgrim'){limb([.6,1.2,.1],[.75,2.65,.1],.045,.045,leather);sphere(.13,.75,2.7,.1,gold);}
-  const a=index/Math.max(total,1)*Math.PI*2,radius=5.15;g.position.set(Math.cos(a)*radius,0,Math.sin(a)*radius);g.rotation.y=Math.atan2(-g.position.x,-g.position.z);this.root.add(g);
+  const a=index/Math.max(total,1)*Math.PI*2,radius=this.showcase?7.1:5.15;g.position.set(Math.cos(a)*radius,0,Math.sin(a)*radius);g.rotation.y=Math.atan2(-g.position.x,-g.position.z);this.root.add(g);
   const label=this.label(p.name);label.position.set(0,3.55,0);g.add(label);
   if(!p.alive){g.visible=false;const grave=new THREE.Group();grave.position.copy(g.position);grave.rotation.y=g.rotation.y;this.root.add(grave);this.addMesh(new THREE.SphereGeometry(.8,18,10),this.mat('#514039'),0,.18,0,grave).scale.set(1,.25,.7);this.addMesh(new THREE.BoxGeometry(.14,1.05,.14),leather,0,.83,0,grave);this.addMesh(new THREE.BoxGeometry(.62,.14,.14),leather,0,1.08,0,grave);const stone=this.addMesh(new THREE.BoxGeometry(.9,.12,.55),this.mat('#77716a'),0,.16,.42,grave);stone.rotation.y=.2;const gl=this.label(p.name);gl.position.set(0,1.65,0);grave.add(gl);return {group:g,grave,label};}
   return {group:g,label};
  }
  label(text){const can=document.createElement('canvas');can.width=512;can.height=128;const ctx=can.getContext('2d');ctx.font='bold 52px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=7;ctx.strokeStyle='#17131b';ctx.strokeText(text,256,64);ctx.fillStyle='#fff';ctx.fillText(text,256,64);const tex=new THREE.CanvasTexture(can);tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});const s=new THREE.Sprite(m);s.scale.set(2.65,.66,1);return s;}
- setPlayers(players){for(const v of this.people.values()){this.root.remove(v.group);if(v.grave)this.root.remove(v.grave);}this.people.clear();players.forEach((p,i)=>this.people.set(p.id,this.makePerson(p,i,players.length)));this.setNamesVisible(this.nameVisible);}
+ setShowcase(players){this.showcase=!!players;if(this.showcase){this.camera.position.set(0,12,22);this.camera.lookAt(0,1,0);this.setPlayers(players);}else{this.camera.position.set(0,9,16);this.camera.lookAt(0,1,0);this.setPlayers([]);}}\n setPlayers(players){for(const v of this.people.values()){this.root.remove(v.group);if(v.grave)this.root.remove(v.grave);}this.people.clear();players.forEach((p,i)=>this.people.set(p.id,this.makePerson(p,i,players.length)));this.setNamesVisible(this.nameVisible);}
  setNamesVisible(v){this.nameVisible=v;for(const p of this.people.values()){if(p.label)p.label.visible=v;if(p.grave?.children.length)p.grave.children[p.grave.children.length-1].visible=v;}}
  setPhase(p){this.phase=p;const night=p==='night';this.targetFog=night?new THREE.Color('#080a16'):new THREE.Color('#7d7a78');this.targetBg=night?new THREE.Color('#080b18'):new THREE.Color('#a9a1a0');this.targetLight=night ? 0.38 : 2.5;this.targetFire=night?4:0;}
  bind(){let drag=false,lastX=0;this.canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;});window.addEventListener('pointerup',()=>drag=false);window.addEventListener('pointermove',e=>{if(drag){this.root.rotation.y+=(e.clientX-lastX)*.005;lastX=e.clientX;}});this.canvas.addEventListener('wheel',e=>{this.camera.position.z=THREE.MathUtils.clamp(this.camera.position.z+e.deltaY*.008,9,24);},{passive:true});}
