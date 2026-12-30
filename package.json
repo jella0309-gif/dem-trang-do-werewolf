@@ -1,9 +1,13 @@
 {
   "name": "dem-trang-do-werewolf",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": { "start": "node server.js" },
-  "dependencies": { "express": "^4.21.2", "socket.io": "^4.8.1" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1",
+    "three": "^0.160.0"
+  },
   "engines": { "node": ">=18" }
 }
