@@ -140,11 +140,12 @@ io.on('connection', socket => {
   socket.on('start', data => {const r=rooms.get(String(data?.code||''));if(r?.host===socket.id)startGame(r);});
   socket.on('action', data => {
     const r=rooms.get(String(data?.code||'')),p=find(r,socket.id),t=find(r,String(data?.target||''));
-    if(!r||!p?.alive||r.phase!=='night'||!t?.alive||t.id===p.id)return;
+    if(!r||!p?.alive||r.phase!=='night')return;
+    if(data.action==='save'&&p.role==='witch'&&!p.usedSave){r.night.save=true;p.usedSave=true;broadcast(r);return;}
+    if(!t?.alive||t.id===p.id)return;
     if(data.action==='kill'&&p.role==='wolf'&&t.role!=='wolf')r.night.wolfVotes[p.id]=t.id;
     if(data.action==='guard'&&p.role==='guard'&&t.id!==p.lastGuard){r.night.guard=t.id;p.lastGuard=t.id;}
     if(data.action==='see'&&p.role==='seer')socket.emit('private',t.name+': '+(t.role==='wolf'?'LÀ MA SÓI':'KHÔNG PHẢI MA SÓI'));
-    if(data.action==='save'&&p.role==='witch'&&!p.usedSave){r.night.save=true;p.usedSave=true;}
     if(data.action==='poison'&&p.role==='witch'&&!p.usedPoison){r.night.poison=t.id;p.usedPoison=true;}
     broadcast(r);
   });
