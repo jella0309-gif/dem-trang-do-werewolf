@@ -68,11 +68,51 @@ input,select{background:#080911;border-color:#b38b5a55}
 <aside id="rulesPanel" class="panel rules-float hidden"><h2>Luật chơi</h2><p class="muted">Ma Sói bí mật loại dân làng mỗi đêm. Ban ngày mọi người thảo luận và bỏ phiếu tìm sói. Dân làng thắng khi loại hết sói; sói thắng khi số sói bằng hoặc vượt phe còn lại.</p><p class="muted">Vai trò gồm Ma Sói, Tiên tri, Phù thủy, Bảo vệ và Dân làng. Vai trò được chia tự động theo số người.</p></aside>
 <section id="game" class="layout hidden"><div class="panel"><div class="muted" id="round">VÒNG 01</div><h2 id="phase">ĐÊM XUỐNG</h2><div class="gold" id="myRole">VAI TRÒ ĐANG ẨN</div><p class="muted" id="instruction">Chờ diễn biến...</p><div class="targets" id="targets"></div><div class="actions" id="actionButtons"></div><button id="endPhase" class="hidden" style="width:100%;margin-top:8px">KẾT THÚC GIAI ĐOẠN</button><div id="winner" class="winner hidden"></div></div><div class="panel"><h2>Nhật ký ngôi làng</h2><div class="log" id="log"></div><div class="hint" style="margin-top:12px">TRÒ CHUYỆN DÂN LÀNG</div><div id="chatMessages" class="log" style="height:90px"></div><div class="chat"><input id="chatText" maxlength="240" placeholder="Nói điều mày nghi ngờ..."><button id="sendChat">GỬI</button></div></div></section>
 <footer class="bottom"><span>ĐÊM TRĂNG ĐỎ · WEREWOLF 3D</span><span class="hint">KÉO ĐỂ XOAY CAMERA · CUỘN ĐỂ ZOOM</span></footer></main>
-<script src="/socket.io/socket.io.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+/* Early lobby bootstrap: room creation must still work if the 3D scene fails to initialize. */
+window.__gameSocket = io();
+(()=>{
+ const s=window.__gameSocket, el=id=>document.getElementById(id);
+ let pendingTimer=null;
+ function fail(message){if(pendingTimer)clearTimeout(pendingTimer);const b=el('create');if(b){b.disabled=false;b.textContent='TẠO PHÒNG'}const c=el('connection');if(c)c.textContent='● '+message;}
+ function request(event,payload){
+   if(!s.connected){fail('ĐANG KẾT NỐI LẠI');s.connect();setTimeout(()=>{if(s.connected)s.emit(event,payload);else fail('KHÔNG KẾT NỐI ĐƯỢC')},900);return;}
+   const b=el(event==='create'?'create':'join');
+   if(b){b.disabled=true;b.textContent='ĐANG TẠO...'}
+   s.emit(event,payload);
+   if(pendingTimer)clearTimeout(pendingTimer);
+   pendingTimer=setTimeout(()=>fail('CHƯA NHẬN ĐƯỢC PHẢN HỒI'),9000);
+ }
+ el('create')?.addEventListener('click',()=>{
+   const name=el('name').value.trim()||'Người chơi';
+   request('create',{name});
+ });
+ el('join')?.addEventListener('click',()=>{
+   const name=el('name').value.trim()||'Người chơi';
+   const code=el('roomCode').value.trim().toUpperCase();
+   request('join',{name,code});
+ });
+ s.on('room',r=>{
+   if(pendingTimer)clearTimeout(pendingTimer);
+   const b=el('create');if(b){b.disabled=false;b.textContent='TẠO PHÒNG'}
+   const j=el('join');if(j){j.disabled=false;j.textContent='THAM GIA PHÒNG'}
+   if(r.phase!=='lobby')return;
+   el('home').classList.add('hidden');el('lobby').classList.remove('hidden');
+   el('code').textContent=r.code;el('count').textContent=r.players.length+'/12';
+   el('players').innerHTML=r.players.map(p=>'<div class="person"><div class="dot">'+(p.bot?'♟':'✦')+'</div><div><b>'+String(p.name).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</b><small>'+(p.bot?'BOT':'NGƯỜI CHƠI')+(p.host?' · CHỦ PHÒNG':'')+'</small></div></div>').join('');
+ });
+ s.on('errorMsg',m=>{fail(m);});
+ s.on('connect_error',()=>fail('MẤT KẾT NỐI'));
+ s.on('disconnect',()=>{const c=el('connection');if(c)c.textContent='● MẤT KẾT NỐI'});
+ s.on('connect',()=>{const c=el('connection');if(c)c.textContent='● ĐÃ KẾT NỐI'});
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 function updateDayCountdown(){const hud=$('dayCountdown');if(!hud)return;if(!room||room.phase!=='day'||!room.intro||!room.introEndsAt){hud.classList.remove('show');return}const left=Math.max(0,(room.introEndsAt-Date.now())/1000),seconds=Math.ceil(left);$('countdownNumber').textContent=String(seconds).padStart(2,'0');$('countdownCaption').textContent=seconds<=5?'Chuẩn bị… màn đêm sắp buông!':'Màn đêm sẽ buông xuống sau '+seconds+' giây';$('countdownDial').style.setProperty('--progress',(left/30*100)+'%');$('countdownDial').classList.toggle('urgent',seconds<=5);hud.classList.add('show')}
 setInterval(updateDayCountdown,100);
-const $=id=>document.getElementById(id),socket=io();let room=null,me=null,myRole=null,selected=null;
+const $=id=>document.getElementById(id),socket=window.__gameSocket||io();let room=null,me=null,myRole=null,selected=null;
 let showNames=true,previousPhase=null,previousRound=null,nightBannerTimer=null;function announceNight(n){$('nightTitle').textContent='ĐÊM THỨ '+n;$('nightAnnouncement').classList.add('show');clearTimeout(nightBannerTimer);nightBannerTimer=setTimeout(()=>$('nightAnnouncement').classList.remove('show'),3400)}const roleNames={wolf:'MA SÓI',seer:'TIÊN TRI',witch:'PHÙ THỦY',guard:'BẢO VỆ',villager:'DÂN LÀNG'};
 for(let i=4;i<=12;i++){const o=document.createElement('option');o.value=i;o.textContent=i+' người chơi';if(i===8)o.selected=true;$('total').append(o)}
 function show(id){$(id).classList.remove('hidden')}function hide(id){$(id).classList.add('hidden')}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}let toastTimer=null;function toast(s){const el=$('toastNotice');if(!el){console.info(s);return}el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3600)}
